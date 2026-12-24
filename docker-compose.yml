@@ -1,0 +1,47 @@
+name: telemetryops
+
+x-psql: &psql
+  image: postgres:16.16-alpine
+  environment:
+    PGHOST: postgres
+    PGUSER: telemetryops
+    PGDATABASE: telemetryops
+    PGPASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env and set POSTGRES_PASSWORD}
+  volumes:
+    - ./db:/db:ro
+
+services:
+  postgres:
+    image: postgres:16.16-alpine
+    environment:
+      POSTGRES_USER: telemetryops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env and set POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      # TCP check: the image's setup phase listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "telemetryops"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    <<: *psql
+    command: ["sh", "/db/migrate.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  db-test:
+    <<: *psql
+    profiles: [test]
+    command: ["sh", "/db/test.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres:
