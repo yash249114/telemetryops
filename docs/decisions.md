@@ -21,3 +21,11 @@
 
 ## 2026-12-24: Product name
 - The owner chose the name TelemetryOps. The comment command is `/telemetryops` and branches start with `telemetryops/`.
+
+## 2026-12-24: Milestone 2
+- Any installation event reloads the installation's full repository list from GitHub, so a late or out-of-order event cannot leave the wrong state.
+- The delivery id and the changes share one transaction. A failed sync answers 502 and can be redelivered from the app's page.
+- `projects.github_id` is added, because repository names change and ids do not. `enabled` means "installed right now".
+- Sync tokens ask for metadata read access only.
+- The API starts without GitHub settings, and the webhook answers 503 until they are set.
+- `issue_comment`, `workflow_run` and the other events are verified and ignored until the milestone that uses them.
