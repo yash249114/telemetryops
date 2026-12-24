@@ -1,0 +1,13 @@
+services:
+  fake:
+    build: e2e/fake
+    ports:
+      - "127.0.0.1:${FAKE_PORT}:9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:9000/_state')"]
+      interval: 2s
+      retries: 10
+  orchestrator:
+    depends_on:
+      fake:
+        condition: service_healthy

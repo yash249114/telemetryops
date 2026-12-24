@@ -9,7 +9,7 @@ COPY app ./app
 FROM base AS test
 RUN uv sync --frozen
 COPY tests ./tests
-CMD ["pytest", "-v", "-p", "no:cacheprovider"]
+CMD ["pytest", "-v", "-p", "no:cacheprovider", "-n", "4"]
 
 FROM base AS api
 USER 10001

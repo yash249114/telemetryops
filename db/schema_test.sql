@@ -25,6 +25,10 @@ BEGIN
     format('INSERT INTO incidents (project_id, fingerprint, severity, first_seen, last_seen) VALUES (%s, ''f1'', ''error'', now(), now())', p), '23505');
   PERFORM pg_temp.rejects('repeated webhook delivery is rejected',
     'INSERT INTO webhook_deliveries (delivery_id, source) VALUES (''d1'', ''github'')', '23505');
+  UPDATE tasks SET status = 'running' WHERE id = t;
+  PERFORM pg_temp.rejects('one writing task per repo',
+    format('INSERT INTO tasks (project_id, source, prompt, budget_usd, status) VALUES (%s, ''api'', ''x'', 2, ''planning'')', p), '23505');
+  INSERT INTO tasks (project_id, source, prompt, budget_usd, status, kind) VALUES (p, 'api', 'read-only tasks run beside it', 2, 'running', 'question');
   PERFORM pg_temp.rejects('unknown task status is rejected',
     format('UPDATE tasks SET status = ''merged'' WHERE id = %s', t), '23514');
   PERFORM pg_temp.rejects('task without a positive budget is rejected',
