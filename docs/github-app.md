@@ -1,6 +1,6 @@
 # Create the GitHub App
 
-You do this once, in your own GitHub account.
+You do this once, in your own GitHub account. On a [server](hosting.md), skip steps 1 and 5 and use `https://<your domain>/webhooks/github` as the webhook URL.
 
 1. Open <https://smee.io/new> and copy the URL. It forwards GitHub's webhooks to your computer. Anyone who has the URL can read them, so use it for development only.
 2. Open <https://github.com/settings/apps/new> and fill in:

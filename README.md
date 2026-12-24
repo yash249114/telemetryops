@@ -15,6 +15,7 @@
   <a href="#start-it">Start it</a> &nbsp;|&nbsp;
   <a href="#how-a-crash-becomes-a-pull-request">How it works</a> &nbsp;|&nbsp;
   <a href="#what-the-agent-cannot-do">Safety</a> &nbsp;|&nbsp;
+  <a href="#host-it">Host it</a> &nbsp;|&nbsp;
   <a href="#api">API</a> &nbsp;|&nbsp;
   <a href="#tests">Tests</a>
 </p>
@@ -26,7 +27,7 @@ You can also hand it work directly, from a GitHub comment, a Slack command or th
 ## See it run
 
 <p align="center">
-  <img src="assets/e2e.svg" alt="Output of the end-to-end run. Fourteen checks pass, from starting the platform to an approved fix." width="100%">
+  <img src="assets/e2e.svg" alt="Output of the end-to-end run. Fifteen checks pass, from starting the platform to an approved fix." width="100%">
 </p>
 
 This is the output of `node e2e/run.mjs`. The containers, the database, the git pushes and the agent runtime are real. The model, GitHub and Slack are simulated, so it needs no account and costs nothing.
@@ -84,7 +85,7 @@ A planner reads the task first. A clear fix goes to one agent. Work that splits 
 | Change risky files alone | `.github/`, deploy and infrastructure files, migrations, dependencies and more than 10 deletions wait for your approval. |
 | Follow hooks from your repo | Claude settings, hooks and MCP servers from the repo are not loaded, and its text is treated as data. |
 
-Two limits to know. The orchestrator mounts the Docker socket, which is root on the host, so run the stack on a machine you trust it with. Package registries also accept uploads, so the sandbox limits where data can go but does not make a leak impossible. [`docs/decisions.md`](docs/decisions.md) has the reasoning.
+Two limits to know. The orchestrator mounts the Docker socket, which is root on the host, so give the stack a machine of its own. Package registries also accept uploads, so the sandbox limits where data can go but does not make a leak impossible. [`docs/decisions.md`](docs/decisions.md) has the reasoning.
 
 ## Start it
 
@@ -108,6 +109,16 @@ The stack now runs, but the agents need two more things:
 Slack is optional: [`docs/slack-app.md`](docs/slack-app.md).
 
 If port 5432 is taken, set `POSTGRES_PORT`.
+
+## Host it
+
+One command sets up an Ubuntu server on Oracle Cloud, Google Cloud or anywhere else, with automatic HTTPS:
+
+```sh
+sudo deploy/setup.sh ops.example.com
+```
+
+Only the website, the signed webhooks and the event intake are public. [`docs/hosting.md`](docs/hosting.md) covers the server, the domain, backups and updates.
 
 ## Give it work
 
@@ -187,4 +198,5 @@ GitHub cannot run scripts or hover effects, so this page only has animated SVGs.
 ## More
 
 - [`plan.md`](plan.md): the full specification
+- [`docs/hosting.md`](docs/hosting.md): run it on Oracle Cloud or Google Cloud
 - [`docs/decisions.md`](docs/decisions.md): every decision and its reason

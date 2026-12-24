@@ -1,0 +1,29 @@
+# The only public entrance. The admin API is not here on purpose: use an SSH tunnel.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	@webhooks {
+		method POST
+		path /webhooks/github /webhooks/slack/command /webhooks/slack/action
+	}
+	handle @webhooks {
+		reverse_proxy api:8000
+	}
+	handle /v1/events {
+		reverse_proxy gateway:8080
+	}
+	@private path /v1/* /webhooks/*
+	handle @private {
+		respond 404
+	}
+	handle {
+		root * /srv
+		file_server
+	}
+}

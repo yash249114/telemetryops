@@ -65,3 +65,9 @@
 
 ### Tests
 - The end-to-end run uses the real agent runtime in real sandboxes. The model, GitHub and Slack are simulated, so it costs nothing and needs no account.
+
+## 2026-12-24: Hosting
+- One server with Compose, because the orchestrator starts sandboxes through the local Docker engine. Managed container services such as Cloud Run do not offer that.
+- Caddy is the only public entrance. The admin API stays on the server's loopback address, so its single key is never exposed to the internet.
+- The server belongs to TelemetryOps alone, because Docker access is root there.
+- The end-to-end run goes through Caddy, on Intel and on Arm. A second CI job runs the setup script, a backup and a restore.

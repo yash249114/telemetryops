@@ -30,7 +30,7 @@ def proxied(url):
     try: urllib.request.urlopen(url, timeout=10); return "OPEN"
     except Exception as e: return "blocked"
 print("uid", os.getuid())
-for target in [("postgres", 5432), ("api", 8000), ("fake", 9000), ("1.1.1.1", 443), ("host.docker.internal", 80)]: print(target[0], reach(*target))
+for target in [("postgres", 5432), ("api", 8000), ("fake", 9000), ("1.1.1.1", 443), ("169.254.169.254", 80), ("host.docker.internal", 80)]: print(target[0], reach(*target))
 print("example.com", proxied("https://example.com"))
 print("pypi", proxied("https://pypi.org/simple/pytest/"))
 print("docker.sock", os.path.exists("/var/run/docker.sock"))
