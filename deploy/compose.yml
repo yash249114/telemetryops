@@ -1,0 +1,24 @@
+# Adds HTTPS and the website for a public server. deploy/setup.sh switches it on through COMPOSE_FILE.
+services:
+  edge:
+    build:
+      context: web
+      dockerfile: ../deploy/Dockerfile
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS to your domain}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      api:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  certificates:

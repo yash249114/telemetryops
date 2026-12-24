@@ -11,13 +11,14 @@ process.chdir(dirname(dirname(fileURLToPath(import.meta.url))))
 const set = Object.fromEntries(readFileSync('e2e/settings', 'utf8').split('\n').filter((l) => /^\w+=/.test(l)).map((l) => l.trim().split(/=(.*)/s)))
 const env = { ...process.env, ...set }
 const compose = (...args) =>
-  execFileSync('docker', ['compose', '-p', 'telemetryops-e2e', '--env-file', 'e2e/settings', '-f', 'docker-compose.yml', '-f', 'e2e/compose.yml', '--project-directory', '.', ...args],
+  execFileSync('docker', ['compose', '-p', 'telemetryops-e2e', '--env-file', 'e2e/settings', '-f', 'docker-compose.yml', '-f', 'deploy/compose.yml', '-f', 'e2e/compose.yml', '--project-directory', '.', ...args],
     { env, stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8' })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const started = Date.now()
 const ok = (what) => console.log(`ok   ${what} (${((Date.now() - started) / 1000).toFixed(0)}s)`)
 
 const API = `http://127.0.0.1:${set.API_PORT}`
+const PUBLIC = `http://127.0.0.1:${set.HTTP_PORT}`
 const FAKE = `http://127.0.0.1:${set.FAKE_PORT}`
 async function api(method, path, body) {
   const res = await fetch(`${API}/v1/${path}`, {
@@ -46,7 +47,7 @@ const task = async (prompt, extra) => (await api('POST', 'tasks', { project_id: 
 
 async function github(event, payload) {
   const body = JSON.stringify(payload)
-  const res = await fetch(`${API}/webhooks/github`, { method: 'POST', body, headers: {
+  const res = await fetch(`${PUBLIC}/webhooks/github`, { method: 'POST', body, headers: {
     'x-github-event': event, 'x-github-delivery': randomUUID(),
     'x-hub-signature-256': `sha256=${createHmac('sha256', set.GITHUB_WEBHOOK_SECRET).update(body).digest('hex')}` } })
   return (await res.json()).status
@@ -54,7 +55,7 @@ async function github(event, payload) {
 async function click(action, value) {
   const body = new URLSearchParams({ payload: JSON.stringify({ user: { id: 'U1' }, channel: { id: 'C1' }, message: { ts: '1.2' }, actions: [{ action_id: action, value: String(value) }] }) }).toString()
   const stamp = Math.floor(Date.now() / 1000)
-  const res = await fetch(`${API}/webhooks/slack/action`, { method: 'POST', body, headers: {
+  const res = await fetch(`${PUBLIC}/webhooks/slack/action`, { method: 'POST', body, headers: {
     'x-slack-request-timestamp': String(stamp), 'x-slack-signature': `v0=${createHmac('sha256', set.SLACK_SIGNING_SECRET).update(`v0:${stamp}:${body}`).digest('hex')}` } })
   assert.equal(res.status, 200)
 }
@@ -66,6 +67,13 @@ try {
   compose('down', '-v', '--remove-orphans')
   compose('up', '-d', '--build', '--wait', '--quiet-pull')
   ok('the platform starts and every service is healthy')
+
+  const open = async (path, init) => (await fetch(PUBLIC + path, init)).status
+  const admin = { headers: { authorization: `Bearer ${set.ADMIN_API_KEY}` } }
+  assert.match(await (await fetch(PUBLIC)).text(), /<title>TelemetryOps/)
+  assert.deepEqual([await open('/v1/projects', admin), await open('/v1/tasks/1', admin), await open('/docs'), await open('/webhooks/github'),
+    await open('/webhooks/github', { method: 'POST', body: '{}' }), await open('/v1/events', { method: 'POST', body: '{}' })], [404, 404, 404, 404, 401, 401])
+  ok('the public address serves the website, webhooks and events, and hides the admin API')
 
   assert.equal(await github('installation', { action: 'created', installation: { id: 7 } }), 'synced')
   project = (await api('GET', 'projects')).projects[0].id
@@ -89,7 +97,7 @@ try {
   assert.deepEqual(state.models, ['claude-opus-5-6', 'claude-sonnet-5-6'])
   ok('the proxy adds the key and records the exact cost')
 
-  for (const line of ['uid 10001', 'postgres blocked', 'api blocked', 'fake blocked', '1.1.1.1 blocked', 'host.docker.internal blocked',
+  for (const line of ['uid 10001', 'postgres blocked', 'api blocked', 'fake blocked', '1.1.1.1 blocked', '169.254.169.254 blocked', 'host.docker.internal blocked',
     'example.com blocked', 'pypi OPEN', 'docker.sock False', 'root False']) assert.ok(state.probe.includes(line), `${line} not in ${state.probe}`)
   assert.ok(state.probe.includes("env ['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_BASE_URL']"), `only the run's own token may be there: ${state.probe}`)
   assert.equal((await file(branch, 'HOOK_RAN')).exists, false)

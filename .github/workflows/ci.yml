@@ -23,7 +23,12 @@ jobs:
       - run: docker compose run --rm --build ${{ matrix.suite }}-test
 
   end-to-end:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Arm is what Oracle Cloud's free servers use.
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +38,26 @@ jobs:
       - run: npm ci
         working-directory: sdk/node
       - run: node e2e/run.mjs
+
+  hosting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo deploy/setup.sh localhost
+      - name: The website answers over HTTPS
+        run: curl -fsSk https://localhost | grep "<title>TelemetryOps"
+      - name: A backup restores
+        run: |
+          count() { docker compose exec -T postgres psql -U telemetryops -tAc "SELECT count(*) FROM projects"; }
+          docker compose exec -T postgres psql -U telemetryops -c "INSERT INTO projects (github_id, repo_full_name, installation_id, default_branch) VALUES (1, 'acme/shop', 1, 'main')"
+          file=$(deploy/backup.sh)
+          docker compose exec -T postgres psql -U telemetryops -c "DELETE FROM projects"
+          test "$(count)" = 0
+          docker compose stop api gateway incidents orchestrator llmproxy
+          docker compose exec -T postgres pg_restore -U telemetryops -d telemetryops --clean --if-exists < "$file"
+          docker compose up -d --wait
+          test "$(count)" = 1
 
   sdk:
     runs-on: ubuntu-latest

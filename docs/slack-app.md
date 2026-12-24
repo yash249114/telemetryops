@@ -2,7 +2,7 @@
 
 Optional. It brings incident alerts, the `/telemetryops` command, and approve and cancel buttons.
 
-Slack needs a public HTTPS address for the API. For development, use a tunnel such as `cloudflared tunnel --url http://127.0.0.1:8000`.
+Slack needs a public HTTPS address for the API. On a [server](hosting.md), that is your domain. For development, use a tunnel such as `cloudflared tunnel --url http://127.0.0.1:8000`.
 
 1. Open <https://api.slack.com/apps>, choose **Create New App**, then **From a manifest**, pick your workspace and paste this with your address:
    ```yaml
