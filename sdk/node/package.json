@@ -1,0 +1,12 @@
+{
+  "name": "@telemetryops/node",
+  "version": "0.1.0",
+  "description": "Sends errors from a Node.js app to TelemetryOps",
+  "private": true,
+  "type": "module",
+  "exports": { ".": { "types": "./index.d.ts", "default": "./index.js" } },
+  "files": ["index.js", "index.d.ts"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test.js", "demo": "node demo/app.js" },
+  "devDependencies": { "express": "^5.3.0" }
+}

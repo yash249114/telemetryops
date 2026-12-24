@@ -1,6 +1,8 @@
 import hashlib
 import hmac
+import os
 import time
+from pathlib import Path
 
 import httpx
 import jwt
@@ -18,7 +20,7 @@ class GitHub:
         self.app_id = app_id
         self.private_key = private_key
         self.http = httpx.AsyncClient(
-            base_url="https://api.github.com",
+            base_url=os.environ.get("GITHUB_API_URL") or "https://api.github.com",
             headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": API_VERSION},
             timeout=5,
             transport=transport,
@@ -30,14 +32,21 @@ class GitHub:
         claims = {"iat": now - 60, "exp": now + 540, "iss": self.app_id}
         return jwt.encode(claims, self.private_key, algorithm="RS256")
 
-    async def installed_repos(self, installation_id: int) -> list[dict]:
+    async def token(self, installation_id: int, permissions: dict, repository_id: int | None = None) -> str:
+        """A token that lives one hour and can do only what is asked for."""
+        scope = {"permissions": permissions}
+        if repository_id is not None:
+            scope["repository_ids"] = [repository_id]
         res = await self.http.post(
             f"/app/installations/{installation_id}/access_tokens",
             headers={"Authorization": f"Bearer {self.app_jwt()}"},
-            json={"permissions": {"metadata": "read"}},
+            json=scope,
         )
         res.raise_for_status()
-        auth = {"Authorization": f"Bearer {res.json()['token']}"}
+        return res.json()["token"]
+
+    async def installed_repos(self, installation_id: int) -> list[dict]:
+        auth = {"Authorization": f"Bearer {await self.token(installation_id, {'metadata': 'read'})}"}
         repos: list[dict] = []
         page = 1
         while True:
@@ -50,3 +59,10 @@ class GitHub:
             if len(batch) < 100:
                 return repos
             page += 1
+
+
+def github_from_env() -> GitHub | None:
+    app_id = os.environ.get("GITHUB_APP_ID")
+    key_path = Path(os.environ.get("GITHUB_PRIVATE_KEY_PATH", ""))
+    key = key_path.read_text() if key_path.is_file() else ""
+    return GitHub(app_id, key) if app_id and key else None

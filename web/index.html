@@ -26,7 +26,7 @@
       <a href="#system"><span data-t="System">System</span></a>
       <a href="#safety"><span data-t="Safety">Safety</span></a>
       <a href="#controls"><span data-t="Controls">Controls</span></a>
-      <a href="#roadmap"><span data-t="Roadmap">Roadmap</span></a>
+      <a href="#roadmap"><span data-t="Milestones">Milestones</span></a>
     </nav>
     <button class="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
   </header>
@@ -77,7 +77,7 @@
               </div>
             </div>
           </div>
-          <p class="note">Runs in your browser with the planned opening rules. After 30 quiet minutes, a real incident resolves itself.</p>
+          <p class="note">Runs in your browser with the engine's own opening rules. After 30 quiet minutes, a real incident resolves itself.</p>
         </div>
       </div>
     </section>
@@ -88,8 +88,8 @@
           <h2>One agent for a clear fix, a swarm when the work splits</h2>
           <ol id="stages">
             <li><button type="button">Planner splits the task</button><div><p>It returns a list of subtasks, each with a goal, its files, what it depends on and how it will be accepted.</p></div></li>
-            <li><button type="button">Up to four workers build</button><div><p>Every worker gets its own git worktree, and no two of them may touch the same file.</p></div></li>
-            <li><button type="button">Integrator merges, verifier tests</button><div><p>Branches go in by dependency order. The full test suite and the linter run on the result.</p></div></li>
+            <li><button type="button">Up to four workers build</button><div><p>Every worker gets its own sandbox and its own copy of the repo, and no two of them may touch the same file.</p></div></li>
+            <li><button type="button">Integrator merges, verifier tests</button><div><p>Patches go in by dependency order. The full test suite and the linter run on the result.</p></div></li>
             <li><button type="button">Reviewer reads the diff</button><div><p>Read-only, with fresh context and the acceptance criteria. A failure goes back to the worker that owns it, twice at most.</p></div></li>
             <li><button type="button">Publisher opens the pull request</button><div><p>The work lands on <code>telemetryops/&lt;task-id&gt;-&lt;slug&gt;</code>. Nothing is ever pushed to your default branch.</p></div></li>
           </ol>
@@ -161,21 +161,21 @@
         <article><button type="button" aria-expanded="false"><b data-icon="slack-logo"></b>Slack</button><div><pre><code>/telemetryops acme/shop fix the failing checkout test</code></pre><p>Approve and cancel buttons arrive in the same channel, and incidents alert there too.</p></div></article>
         <article><button type="button" aria-expanded="false"><b data-icon="terminal-window"></b>REST API</button><div><pre><code>POST /v1/tasks
 {
-  "project_id": "shop",
+  "project_id": 1,
   "mode": "auto",
   "prompt": "fix the failing checkout test"
 }</code></pre><p>Read the task back, approve it or cancel it with the same key.</p></div></article>
         <article><button type="button" aria-expanded="false"><b data-icon="chat-circle"></b>Copilot</button><div><pre><code>POST /v1/copilot
 {
-  "project_id": "shop",
+  "project_id": 1,
   "question": "why did checkout fail?"
 }</code></pre><p>Answers cite the files and incidents they came from. The copilot can read, and cannot change anything.</p></div></article>
       </div>
     </section>
 
     <section class="roadmap" id="roadmap">
-      <h2>Eight milestones, with the MVP after four</h2>
-      <p class="lede">TelemetryOps is in development. Each milestone is done when its check passes.</p>
+      <h2>Eight milestones, all built</h2>
+      <p class="lede">Each one ends with a check. All of them pass in an end-to-end run with real containers and a simulated model.</p>
       <div class="flight">
         <svg viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true"><path class="ghost" d="M0 392C300 382 420 300 600 220S960 60 1200 28"/><path class="trail" pathLength="1" d="M0 392C300 382 420 300 600 220S960 60 1200 28"/></svg>
         <ol>
@@ -198,7 +198,7 @@
   </main>
 
   <footer>
-    <p>TelemetryOps is in development.</p>
+    <p>TelemetryOps runs on your own machine, in Docker.</p>
     <a href="#top">Back to top</a>
   </footer>
   <script type="module" src="/src/main.js"></script>

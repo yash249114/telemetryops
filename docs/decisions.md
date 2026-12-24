@@ -29,3 +29,39 @@
 - Sync tokens ask for metadata read access only.
 - The API starts without GitHub settings, and the webhook answers 503 until they are set.
 - `issue_comment`, `workflow_run` and the other events are verified and ignored until the milestone that uses them.
+
+## 2026-12-24: Milestones 3 to 8 in one go
+- The owner asked for the rest of the project without a stop after each milestone.
+
+### Sandbox and model proxy
+- The proxy is Go, because it streams, tunnels and needs one dependency. It accepts one token per agent run, forces the run's model, and refuses server-side tools and remote MCP servers, which could carry data out.
+- A budget is enforced before each request: the worst case is held, so parallel agents cannot overspend together. A model without a price in `services/llmproxy/prices.json` is refused.
+- Sandboxes share one internal Docker network without a host address. The proxy is the only other machine on it, and it tunnels to npm, PyPI and Go registries only. A registry accepts uploads, so this limits where data can go but does not make it impossible.
+- The agent runs with all permissions inside its container, because the container is the boundary. Settings, hooks and MCP servers from the repo are not loaded.
+- The run's own token is visible to code in the sandbox. It buys model calls within the task's budget and dies with the run. Claude Code's environment scrubbing needs bubblewrap, which these containers do not allow.
+- The orchestrator mounts the Docker socket, which is root on the host. It therefore never runs repo code: git hooks are off, and patches are applied as data.
+
+### Tasks
+- Every agent run starts in a fresh sandbox with the current state of the change. A retry gets the failure as text instead of an old conversation.
+- "One worktree each" became one sandbox and one copy each. Workers return patches, and the orchestrator applies them in a trusted clone.
+- A single task uses the same independent reviewer as a swarm instead of a self-review only.
+- An approval belongs to the stored patch. Publishing uses exactly that patch, and no agent runs in between.
+- Any change to a lock file or a manifest other than `package.json` counts as a dependency change. For `package.json`, only dependency fields and install scripts count.
+- A task gets one more try after a restart of the orchestrator, then it fails.
+- A failed workflow starts at most one repair at a time, so a bad fix cannot loop.
+
+### Telemetry
+- An event's time is its arrival time, so a wrong clock on the sender cannot hide or fake an incident.
+- The incident engine is plain SQL on a three-second tick. A unique index and row locks make parallel engines safe.
+- Alerts go to `SLACK_CHANNEL`, which is added to the config in plan section 9.
+- The SDK does not catch uncaught exceptions, because that would change how the host app exits.
+
+### Copilot and investigations
+- Both are read-only tasks in a sandbox, so they share the queue, the budget and the clone to search in. `POST /v1/copilot` waits up to 100 seconds and then answers 202 with the task id.
+- Citations are checked against the files. One that does not match is dropped, and `grounded` is false when none is left.
+
+### API additions
+- `PATCH /v1/projects/{id}` sets the test and lint commands. `POST /v1/projects/{id}/keys` and `DELETE /v1/keys/{id}` manage ingest keys. `POST /v1/incidents/{id}/investigate` does what the Slack button does.
+
+### Tests
+- The end-to-end run uses the real agent runtime in real sandboxes. The model, GitHub and Slack are simulated, so it costs nothing and needs no account.

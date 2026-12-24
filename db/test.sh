@@ -14,10 +14,13 @@ export PGDATABASE="$test_db"
 
 fail() { echo "FAIL $1"; exit 1; }
 
-sh /db/migrate.sh | grep -q "applied 0001_init.sql" || fail "first run applies migrations"
+# Captured first: a pipe into grep -q would stop the script at the first match.
+out=$(sh /db/migrate.sh)
+echo "$out" | grep -q "applied 0001_init.sql" || fail "first run applies migrations"
 echo "ok   first run applies migrations"
 
-sh /db/migrate.sh | grep -q "^applied" && fail "second run changes nothing"
+out=$(sh /db/migrate.sh)
+echo "$out" | grep -q "^applied" && fail "second run changes nothing"
 echo "ok   second run changes nothing"
 
 echo "CREATE TABLE half_done (id int); SELECT broken;" > "$tmp/9999_bad.sql"
@@ -32,8 +35,8 @@ grep -q "^ok   all schema rules hold" "$tmp/out" || fail "schema rules"
 
 # Two workers must never claim the same task.
 psql -X -q -v ON_ERROR_STOP=1 <<'SQL'
-INSERT INTO projects (github_id, repo_full_name, installation_id, default_branch) VALUES (1, 'acme/queue', 1, 'main');
-INSERT INTO tasks (project_id, source, prompt, budget_usd) SELECT id, 'api', n::text, 2 FROM projects, generate_series(1, 2) n;
+INSERT INTO projects (github_id, repo_full_name, installation_id, default_branch) VALUES (1, 'acme/one', 1, 'main'), (2, 'acme/two', 1, 'main');
+INSERT INTO tasks (project_id, source, prompt, budget_usd) SELECT id, 'api', 'x', 2 FROM projects;
 SQL
 claim="UPDATE tasks SET status = 'planning' WHERE id = (SELECT id FROM tasks WHERE status = 'queued' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING id"
 psql -X -q -At -c "BEGIN" -c "$claim" -c "SELECT pg_sleep(2)" -c "COMMIT" > "$tmp/a" &
