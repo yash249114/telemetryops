@@ -14,13 +14,13 @@ END $$;
 DO $$
 DECLARE p bigint; t bigint; found int;
 BEGIN
-  INSERT INTO projects (repo_full_name, installation_id, default_branch) VALUES ('acme/shop', 1, 'main') RETURNING id INTO p;
+  INSERT INTO projects (github_id, repo_full_name, installation_id, default_branch) VALUES (1, 'acme/shop', 1, 'main') RETURNING id INTO p;
   INSERT INTO tasks (project_id, source, prompt, budget_usd) VALUES (p, 'api', 'fix it', 2) RETURNING id INTO t;
   INSERT INTO incidents (project_id, fingerprint, severity, first_seen, last_seen) VALUES (p, 'f1', 'error', now(), now());
   INSERT INTO webhook_deliveries (delivery_id, source) VALUES ('d1', 'github');
 
   PERFORM pg_temp.rejects('same repo in other letter case is rejected',
-    'INSERT INTO projects (repo_full_name, installation_id, default_branch) VALUES (''Acme/Shop'', 1, ''main'')', '23505');
+    'INSERT INTO projects (github_id, repo_full_name, installation_id, default_branch) VALUES (2, ''Acme/Shop'', 1, ''main'')', '23505');
   PERFORM pg_temp.rejects('second active incident for one error is rejected',
     format('INSERT INTO incidents (project_id, fingerprint, severity, first_seen, last_seen) VALUES (%s, ''f1'', ''error'', now(), now())', p), '23505');
   PERFORM pg_temp.rejects('repeated webhook delivery is rejected',

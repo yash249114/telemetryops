@@ -32,7 +32,7 @@ grep -q "^ok   all schema rules hold" "$tmp/out" || fail "schema rules"
 
 # Two workers must never claim the same task.
 psql -X -q -v ON_ERROR_STOP=1 <<'SQL'
-INSERT INTO projects (repo_full_name, installation_id, default_branch) VALUES ('acme/queue', 1, 'main');
+INSERT INTO projects (github_id, repo_full_name, installation_id, default_branch) VALUES (1, 'acme/queue', 1, 'main');
 INSERT INTO tasks (project_id, source, prompt, budget_usd) SELECT id, 'api', n::text, 2 FROM projects, generate_series(1, 2) n;
 SQL
 claim="UPDATE tasks SET status = 'planning' WHERE id = (SELECT id FROM tasks WHERE status = 'queued' ORDER BY id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING id"
